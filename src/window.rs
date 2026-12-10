@@ -510,6 +510,10 @@ pub struct AppWindow {
     toast_scroll: ScrollHandle,
     /// Local change: the notification under the pointer, which keeps them all.
     toast_hovered: Option<String>,
+    /// Local change: the tabs shown, oldest first, for nav.back and nav.forward.
+    nav: Vec<String>,
+    /// Local change: where the shown tab is in `nav`.
+    nav_at: usize,
     folders: BTreeMap<String, Found>,
     link_handlers: Rc<RefCell<crate::links::Handlers>>,
     failed_link_enrollments: HashSet<String>,
@@ -652,6 +656,8 @@ impl AppWindow {
             overlays: Vec::new(),
             toast_scroll: ScrollHandle::new(),
             toast_hovered: None,
+            nav: Vec::new(),
+            nav_at: 0,
             folders: mods::scan(&BTreeMap::new()),
             link_handlers: Rc::default(),
             failed_link_enrollments: HashSet::new(),
@@ -1766,7 +1772,39 @@ impl AppWindow {
     }
 
     /// Creates what's visible, drops what isn't, publishes state, saves, focuses.
+    /// Local change: keeps the history that nav.back and nav.forward walk. A place
+    /// is a tab (its space comes with it). Closed tabs leave the history, and
+    /// showing a tab any other way drops what was ahead, as in a browser. Mods read
+    /// `shared("nav")` to know which way has somewhere to go.
+    fn note_place(&mut self) {
+        const KEEP: usize = 50;
+        let Some(shown) = self.model.active_tab().map(|c| c.id.clone()) else { return };
+        let mut kept: Vec<String> = Vec::with_capacity(self.nav.len() + 1);
+        let mut at = 0;
+        for (i, id) in self.nav.iter().enumerate() {
+            if self.model.tab(id).is_some() && kept.last() != Some(id) {
+                kept.push(id.clone());
+            }
+            if i == self.nav_at {
+                at = kept.len().saturating_sub(1);
+            }
+        }
+        if kept.get(at) != Some(&shown) {
+            kept.truncate(at + 1);
+            if kept.last() != Some(&shown) {
+                kept.push(shown);
+            }
+            let extra = kept.len().saturating_sub(KEEP);
+            kept.drain(..extra);
+            at = kept.len() - 1;
+        }
+        self.nav = kept;
+        self.nav_at = at;
+        mods::set_shared("nav".into(), json!({ "back": at > 0, "forward": at + 1 < self.nav.len() }));
+    }
+
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.note_place();
         self.enroll_link_handlers();
         if self.option_projection_dirty {
             let look = self.shown_chrome().look.clone();
@@ -3674,6 +3712,16 @@ impl AppWindow {
                 if let Some(i) = self.model.active_index().filter(|_| n > 0) {
                     let j = if name == "space.next" { (i + 1) % n } else { (i + n - 1) % n };
                     self.model.active = Some(self.model.spaces[j].id.clone());
+                }
+            }
+            // Local change: back and forward through the tabs shown (see `note_place`).
+            "nav.back" | "nav.forward" => {
+                let to = if name == "nav.back" { self.nav_at.checked_sub(1) } else { Some(self.nav_at + 1) };
+                if let Some(i) = to
+                    && let Some(id) = self.nav.get(i).cloned()
+                    && self.model.select_tab(&id)
+                {
+                    self.nav_at = i;
                 }
             }
             // ---- tabs

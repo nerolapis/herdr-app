@@ -196,6 +196,18 @@ Show the previous space.
 
 No arguments.
 
+## `nav.back`
+
+Show the tab shown before this one, with its space, as a browser's Back does. `shared("nav")` is `{back, forward}`: whether each way has somewhere to go.
+
+No arguments.
+
+## `nav.forward`
+
+Show the tab that `nav.back` left.
+
+No arguments.
+
 ## `tab.select`
 
 Show a tab (by position in the space, or id).

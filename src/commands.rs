@@ -51,6 +51,8 @@ pub const COMMANDS: &[Command] = &[
     cmd("space.select", &[opt("index"), opt("id")], "Show a space (by position or id)."),
     cmd("space.next", &[], "Show the next space."),
     cmd("space.prev", &[], "Show the previous space."),
+    cmd("nav.back", &[], "Show the tab shown before this one, with its space, as a browser's Back does. `shared(\"nav\")` is `{back, forward}`: whether each way has somewhere to go."),
+    cmd("nav.forward", &[], "Show the tab that `nav.back` left."),
     cmd("tab.select", &[opt("index"), opt("id")], "Show a tab (by position in the space, or id)."),
     cmd("tab.settle", &[opt("id")], "Put a tab away on this screen (default: the shown one): out of the lists, still running. It comes back when shown or when an agent in it needs you."),
     cmd("tab.unsettle", &[opt("id")], "Bring a settled tab back to the lists."),
