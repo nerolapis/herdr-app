@@ -2672,7 +2672,8 @@ impl AppWindow {
     /// toast (drawn by the `toast` mod; click it to go there) unless they're
     /// looking at that agent.
     fn alert(&mut self, addr: &str, alert: model::Alert, looking: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if settings::get().sounds.enabled {
+        // Local change: no sound while Herdr's window is the active one.
+        if settings::get().sounds.enabled && !self.window_active {
             crate::sound::play(if alert == model::Alert::Blocked { "blocked" } else { "done" });
         }
         // Needing the person brings a settled tab back.
@@ -4853,7 +4854,9 @@ impl AppWindow {
         {
             self.toast_hovered = None;
         }
-        if self.toast_hovered.is_some() {
+        // Local change: the same while the window is not the active one, so a
+        // notification that came meanwhile is still there on coming back.
+        if self.toast_hovered.is_some() || !self.window_active {
             for o in self.overlays.iter_mut().filter(|o| o.kind == OverlayKind::Toast) {
                 o.expires = Some(now + Duration::from_secs(5));
             }
