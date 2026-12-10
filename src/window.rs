@@ -508,6 +508,8 @@ pub struct AppWindow {
     copies: HashMap<String, Copy>,
     overlays: Vec<Overlay>,
     toast_scroll: ScrollHandle,
+    /// Local change: the notification under the pointer, which keeps them all.
+    toast_hovered: Option<String>,
     folders: BTreeMap<String, Found>,
     link_handlers: Rc<RefCell<crate::links::Handlers>>,
     failed_link_enrollments: HashSet<String>,
@@ -649,6 +651,7 @@ impl AppWindow {
             copies: HashMap::new(),
             overlays: Vec::new(),
             toast_scroll: ScrollHandle::new(),
+            toast_hovered: None,
             folders: mods::scan(&BTreeMap::new()),
             link_handlers: Rc::default(),
             failed_link_enrollments: HashSet::new(),
@@ -4795,6 +4798,18 @@ impl AppWindow {
             self.sync_folders(window, cx);
         }
         let now = Instant::now();
+        // Local change: while the pointer is over the notifications none of them
+        // leaves, and each one's clock starts again.
+        if let Some(id) = &self.toast_hovered
+            && !self.overlays.iter().any(|o| o.kind == OverlayKind::Toast && &o.id == id)
+        {
+            self.toast_hovered = None;
+        }
+        if self.toast_hovered.is_some() {
+            for o in self.overlays.iter_mut().filter(|o| o.kind == OverlayKind::Toast) {
+                o.expires = Some(now + Duration::from_secs(5));
+            }
+        }
         let expired: Vec<String> = self.overlays.iter().filter(|o| o.expires.is_some_and(|e| e <= now)).map(|o| o.id.clone()).collect();
         for id in expired {
             self.close_overlay(&id, window, cx);
@@ -5652,6 +5667,19 @@ impl AppWindow {
                 })
                 .when(!fit_toast, |d| d.flex())
                 .occlude()
+                // Local change: the card under the pointer keeps the notifications. The cards
+                // are painted apart from the stack, so the stack itself never sees the pointer.
+                .when(o.kind == OverlayKind::Toast, |d| d.on_hover(cx.listener({
+                    let id = o.id.clone();
+                    move |this, hovered: &bool, _, cx| {
+                        if *hovered {
+                            this.toast_hovered = Some(id.clone());
+                        } else if this.toast_hovered.as_ref() == Some(&id) {
+                            this.toast_hovered = None;
+                        }
+                        cx.notify();
+                    }
+                })))
                 // The dialog may sit between a card and the stack's scroll area.
                 .when(o.kind == OverlayKind::Toast, |d| d.on_scroll(cx.listener(|this, event: &ScrollEvent, window, cx| {
                     let delta = event.delta.pixel_delta(window.line_height());
@@ -5727,8 +5755,9 @@ impl AppWindow {
         // The padding gives the cards' shadows room while keeping their positions.
         let shadow = px(16.0);
         windows.push(
-            div().absolute().right(inset).bottom(inset)
-                .max_h((viewport.height - inset * 2.0).max(px(0.0)))
+            // Local change: top right, below the tab bar, instead of bottom right.
+            div().absolute().right(inset).top(settings::z(60.0))
+                .max_h((viewport.height - inset - settings::z(60.0)).max(px(0.0)))
                 .flex().flex_col().items_end().gap(gap)
                 .children(update_error_slot)
                 .when(!toasts.is_empty(), |layer| layer.child(
