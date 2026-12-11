@@ -1,0 +1,101 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.85100,0.46700,0.34100,1.00000",
+      "display-p3:0.85900,0.40800,0.26300,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "foam.svg",
+          "name" : "Foam"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Foam",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "horn-ridges.svg",
+          "name" : "Horn ridges"
+        },
+        {
+          "glass" : true,
+          "image-name" : "horns.svg",
+          "name" : "Horns"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Horns",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "pupils.svg",
+          "name" : "Pupils"
+        },
+        {
+          "glass" : true,
+          "image-name" : "irises.svg",
+          "name" : "Irises"
+        },
+        {
+          "glass" : false,
+          "image-name" : "slit.svg",
+          "name" : "Slit"
+        },
+        {
+          "glass" : true,
+          "image-name" : "brass.svg",
+          "name" : "Brass"
+        },
+        {
+          "glass" : true,
+          "image-name" : "helm.svg",
+          "name" : "Helm"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Helm",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}
